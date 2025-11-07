@@ -1,0 +1,454 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>摄像头录制调试页面</title>
+    <style>
+        body {
+            font-family: Arial, sans-serif;
+            max-width: 1000px;
+            margin: 0 auto;
+            padding: 20px;
+            background-color: #f5f5f5;
+        }
+        .container {
+            background-color: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 4px rgba(0,0,0,0.1);
+        }
+        .video-container {
+            width: 100%;
+            max-width: 640px;
+            margin: 20px auto;
+            position: relative;
+        }
+        #videoElement {
+            width: 100%;
+            border-radius: 4px;
+            background-color: #000;
+        }
+        .controls {
+            margin: 20px 0;
+            text-align: center;
+        }
+        .control-group {
+            margin: 10px 0;
+        }
+        button {
+            padding: 10px 20px;
+            margin: 0 5px;
+            border: none;
+            border-radius: 4px;
+            background-color: #007bff;
+            color: white;
+            cursor: pointer;
+            transition: background-color 0.3s;
+            font-size: 14px;
+        }
+        button:hover {
+            background-color: #0056b3;
+        }
+        button:disabled {
+            background-color: #cccccc;
+            cursor: not-allowed;
+        }
+        button.record {
+            background-color: #dc3545;
+        }
+        button.record:hover {
+            background-color: #c82333;
+        }
+        button.download {
+            background-color: #28a745;
+        }
+        button.download:hover {
+            background-color: #218838;
+        }
+        .status {
+            margin-top: 10px;
+            padding: 10px;
+            border-radius: 4px;
+            background-color: #f8f9fa;
+        }
+        .recording-indicator {
+            position: absolute;
+            top: 10px;
+            right: 10px;
+            background-color: red;
+            color: white;
+            padding: 5px 10px;
+            border-radius: 20px;
+            font-size: 12px;
+            display: none;
+            animation: blink 1.5s infinite;
+        }
+        @keyframes blink {
+            0%, 50% { opacity: 1; }
+            51%, 100% { opacity: 0.3; }
+        }
+        .recording-time {
+            position: absolute;
+            top: 10px;
+            left: 10px;
+            background-color: rgba(0,0,0,0.7);
+            color: white;
+            padding: 5px 10px;
+            border-radius: 4px;
+            font-size: 14px;
+            display: none;
+        }
+        .debug-info {
+            margin-top: 20px;
+            padding: 15px;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border-left: 4px solid #007bff;
+        }
+        .debug-info h3 {
+            margin-top: 0;
+            color: #007bff;
+        }
+        .format-test {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(200px, 1fr));
+            gap: 10px;
+            margin-top: 10px;
+        }
+        .format-item {
+            padding: 8px;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            font-size: 12px;
+        }
+        .format-item.supported {
+            background-color: #d4edda;
+            border-color: #c3e6cb;
+        }
+        .format-item.unsupported {
+            background-color: #f8d7da;
+            border-color: #f5c6cb;
+        }
+        .download-list {
+            margin-top: 15px;
+        }
+        .download-item {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding: 8px;
+            margin: 5px 0;
+            background-color: #f8f9fa;
+            border-radius: 4px;
+            border: 1px solid #dee2e6;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <h1>摄像头录制调试页面</h1>
+        
+        <div class="video-container">
+            <video id="videoElement" autoplay playsinline muted></video>
+            <div class="recording-indicator" id="recordingIndicator">● 录制中</div>
+            <div class="recording-time" id="recordingTime">00:00</div>
+        </div>
+        
+        <div class="controls">
+            <div class="control-group">
+                <button id="startButton">开启摄像头</button>
+                <button id="stopButton" disabled>关闭摄像头</button>
+            </div>
+            
+            <div class="control-group">
+                <button id="startRecordButton" class="record" disabled>开始录制</button>
+                <button id="stopRecordButton" class="record" disabled>停止录制</button>
+                <button id="testAllFormatsButton" disabled>测试所有格式</button>
+            </div>
+        </div>
+        
+        <div class="status" id="statusElement">
+            状态：未启动
+        </div>
+        
+        <div class="debug-info">
+            <h3>浏览器兼容性信息</h3>
+            <div id="browserInfo"></div>
+            
+            <h3>支持的录制格式</h3>
+            <div class="format-test" id="formatTest"></div>
+            
+            <h3>录制的视频文件</h3>
+            <div class="download-list" id="downloadList">
+                <p>暂无录制文件</p>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import CameraManager from './camera-manager.js';
+
+        // 基础元素引用
+        const videoElement = document.getElementById('videoElement');
+        const startButton = document.getElementById('startButton');
+        const stopButton = document.getElementById('stopButton');
+        const startRecordButton = document.getElementById('startRecordButton');
+        const stopRecordButton = document.getElementById('stopRecordButton');
+        const testAllFormatsButton = document.getElementById('testAllFormatsButton');
+        const statusElement = document.getElementById('statusElement');
+        const recordingIndicator = document.getElementById('recordingIndicator');
+        const recordingTime = document.getElementById('recordingTime');
+        const browserInfo = document.getElementById('browserInfo');
+        const formatTest = document.getElementById('formatTest');
+        const downloadList = document.getElementById('downloadList');
+
+        // 获取摄像头管理器实例
+        const cameraManager = CameraManager.getInstance();
+
+        // 录制相关变量
+        let recordingStartTime = null;
+        let recordingTimer = null;
+        let downloadedFiles = [];
+
+        // 调试控制
+        const DEBUG_MODE = true;
+
+        // 调试日志函数
+        function debugLog(...args) {
+            if (DEBUG_MODE) {
+                console.log('[DEBUG]', ...args);
+            }
+        }
+
+        // 更新状态
+        function updateStatus(message, type = 'info') {
+            statusElement.textContent = `状态：${message}`;
+            switch(type) {
+                case 'success':
+                    statusElement.style.backgroundColor = '#d4edda';
+                    break;
+                case 'error':
+                    statusElement.style.backgroundColor = '#f8d7da';
+                    break;
+                case 'warning':
+                    statusElement.style.backgroundColor = '#fff3cd';
+                    break;
+                default:
+                    statusElement.style.backgroundColor = '#f8f9fa';
+            }
+        }
+
+        // 更新录制时间显示
+        function updateRecordingTime() {
+            if (!recordingStartTime) return;
+            const elapsed = Math.floor((Date.now() - recordingStartTime) / 1000);
+            const minutes = Math.floor(elapsed / 60).toString().padStart(2, '0');
+            const seconds = (elapsed % 60).toString().padStart(2, '0');
+            recordingTime.textContent = `${minutes}:${seconds}`;
+        }
+
+        // 显示浏览器信息
+        function showBrowserInfo() {
+            const info = [
+                `浏览器: ${navigator.userAgent}`,
+                `是否支持MediaRecorder: ${typeof MediaRecorder !== 'undefined'}`,
+                `是否支持getUserMedia: ${typeof navigator.mediaDevices !== 'undefined'}`
+            ];
+            browserInfo.innerHTML = info.map(item => `<p>${item}</p>`).join('');
+        }
+
+        // 测试录制格式支持
+        function testRecordingFormats() {
+            const formats = [
+                'video/webm',
+                'video/webm; codecs="vp8"',
+                'video/webm; codecs="vp9"',
+                'video/webm; codecs="h264"',
+                'video/mp4',
+                'video/mp4; codecs="avc1.42E01E"',
+                'video/mp4; codecs="avc1.42001E"',
+                'video/mp4; codecs="mp4v.20.8"',
+                'video/x-matroska',
+                'video/x-matroska; codecs="avc1.42E01E"'
+            ];
+
+            formatTest.innerHTML = '';
+            
+            formats.forEach(format => {
+                const isSupported = typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported(format);
+                const div = document.createElement('div');
+                div.className = `format-item ${isSupported ? 'supported' : 'unsupported'}`;
+                div.innerHTML = `
+                    <strong>${format}</strong><br>
+                    ${isSupported ? '✓ 支持' : '✗ 不支持'}
+                `;
+                formatTest.appendChild(div);
+            });
+        }
+
+        // 下载文件
+        async function downloadFile(blob, filename) {
+            try {
+                const url = URL.createObjectURL(blob);
+                const a = document.createElement('a');
+                a.style.display = 'none';
+                a.href = url;
+                a.download = filename;
+                document.body.appendChild(a);
+                a.click();
+                document.body.removeChild(a);
+                URL.revokeObjectURL(url);
+                
+                // 记录下载的文件
+                downloadedFiles.push({
+                    filename,
+                    size: blob.size,
+                    type: blob.type,
+                    timestamp: new Date().toLocaleString()
+                });
+                
+                updateDownloadList();
+                debugLog(`文件下载成功: ${filename}, 大小: ${blob.size} bytes`);
+                return true;
+            } catch (error) {
+                console.error('文件下载失败:', error);
+                return false;
+            }
+        }
+
+        // 更新下载列表显示
+        function updateDownloadList() {
+            if (downloadedFiles.length === 0) {
+                downloadList.innerHTML = '<p>暂无录制文件</p>';
+                return;
+            }
+
+            downloadList.innerHTML = downloadedFiles.map((file, index) => `
+                <div class="download-item">
+                    <div>
+                        <strong>${file.filename}</strong><br>
+                        <small>大小: ${(file.size / 1024 / 1024).toFixed(2)} MB | 类型: ${file.type} | 时间: ${file.timestamp}</small>
+                    </div>
+                </div>
+            `).join('');
+        }
+
+        // 启动摄像头
+        async function startCamera() {
+            try {
+                updateStatus('正在启动摄像头...', 'info');
+                
+                const result = await cameraManager.startCamera();
+                if (result.success) {
+                    videoElement.srcObject = result.stream;
+                    startButton.disabled = true;
+                    stopButton.disabled = false;
+                    startRecordButton.disabled = false;
+                    testAllFormatsButton.disabled = false;
+                    
+                    updateStatus('摄像头已开启', 'success');
+                    debugLog('摄像头启动成功');
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('摄像头访问错误:', error);
+                updateStatus(`摄像头访问失败：${error.message}`, 'error');
+            }
+        }
+
+        // 关闭摄像头
+        function stopCamera() {
+            const result = cameraManager.stopCamera();
+            if (result.success) {
+                videoElement.srcObject = null;
+                startButton.disabled = false;
+                stopButton.disabled = true;
+                startRecordButton.disabled = true;
+                stopRecordButton.disabled = true;
+                testAllFormatsButton.disabled = true;
+                
+                updateStatus('摄像头已关闭', 'info');
+                debugLog('摄像头已关闭');
+            }
+        }
+
+        // 开始录制
+        async function startRecording() {
+            try {
+                updateStatus('正在开始录制...', 'info');
+                
+                const result = await cameraManager.startRecording();
+                if (result.success) {
+                    startRecordButton.disabled = true;
+                    stopRecordButton.disabled = false;
+                    recordingIndicator.style.display = 'block';
+                    recordingTime.style.display = 'block';
+                    
+                    recordingStartTime = Date.now();
+                    recordingTimer = setInterval(updateRecordingTime, 1000);
+                    
+                    updateStatus('正在录制', 'success');
+                    debugLog('录制已开始');
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('开始录制失败:', error);
+                updateStatus(`录制失败：${error.message}`, 'error');
+            }
+        }
+
+        // 停止录制
+        async function stopRecording() {
+            try {
+                const result = await cameraManager.stopRecording();
+                if (result.success) {
+                    startRecordButton.disabled = false;
+                    stopRecordButton.disabled = true;
+                    recordingIndicator.style.display = 'none';
+                    recordingTime.style.display = 'none';
+                    
+                    if (recordingTimer) {
+                        clearInterval(recordingTimer);
+                        recordingTimer = null;
+                    }
+                    
+                    // 下载录制的文件
+                    const timestamp = Date.now();
+                    const filename = `recording_${timestamp}.webm`;
+                    await downloadFile(result.blob, filename);
+                    
+                    updateStatus(`录制完成！文件已下载 (${(result.blob.size / 1024 / 1024).toFixed(2)} MB)`, 'success');
+                    debugLog('录制完成');
+                } else {
+                    throw new Error(result.message);
+                }
+            } catch (error) {
+                console.error('停止录制失败:', error);
+                updateStatus(`停止录制失败：${error.message}`, 'error');
+            }
+        }
+
+        // 事件监听
+        startButton.addEventListener('click', startCamera);
+        stopButton.addEventListener('click', stopCamera);
+        startRecordButton.addEventListener('click', startRecording);
+        stopRecordButton.addEventListener('click', stopRecording);
+
+        // 页面加载时初始化
+        document.addEventListener('DOMContentLoaded', function() {
+            showBrowserInfo();
+            testRecordingFormats();
+            updateDownloadList();
+            debugLog('调试页面初始化完成');
+        });
+
+        // 页面关闭时清理
+        window.addEventListener('beforeunload', function() {
+            stopCamera();
+        });
+    </script>
+</body>
+</html> 

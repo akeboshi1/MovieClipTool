@@ -1,0 +1,201 @@
+/* 尺寸标注样式 */
+.dimension-label {
+    position: absolute;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    z-index: 1000;
+    pointer-events: none;
+}
+
+.dimension-label::before {
+    content: '';
+    position: absolute;
+    background: white;
+}
+
+/* 宽度标注 */
+.dimension-width {
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+}
+
+.dimension-width::before {
+    width: 100%;
+    height: 1px;
+    top: 50%;
+    left: -100%;
+}
+
+/* 高度标注 */
+.dimension-height {
+    left: -25px;
+    top: 50%;
+    transform: translateY(-50%);
+}
+
+.dimension-height::before {
+    width: 1px;
+    height: 100%;
+    top: -100%;
+    left: 50%;
+}
+
+/* 容器尺寸标注 */
+.container::before {
+    content: '1080px × 1920px';
+    position: absolute;
+    top: -30px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 标题文本尺寸标注 */
+.header h1::after {
+    content: '字号: 3em';
+    position: absolute;
+    top: -25px;
+    right: -80px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* 介绍文本尺寸标注 */
+.intro-text::after {
+    content: '字号: 1.2em';
+    position: absolute;
+    top: -25px;
+    right: -80px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+    white-space: nowrap;
+}
+
+/* 视频容器尺寸标注 */
+.video-container::before {
+    content: '1080px × 607.5px (16:9)';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 预览视频尺寸标注 */
+.preview-video::before {
+    content: '1080px × auto';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 按钮尺寸标注 */
+.start-btn::before {
+    content: '320px × 66px';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 进度条尺寸标注 */
+.progress-bar::before {
+    content: '1080px × 44px';
+    position: absolute;
+    top: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 间距标注 */
+.container::after {
+    content: '内边距: 40px';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 圆角标注 */
+.container::before {
+    content: '1080px × 1920px (圆角: 24px)';
+}
+
+.video-container::before {
+    content: '1080px × 607.5px (圆角: 12px)';
+}
+
+.preview-video::before {
+    content: '1080px × auto (圆角: 12px)';
+}
+
+/* 阴影标注 */
+.container::after {
+    content: '内边距: 40px | 阴影: 0 8px 16px rgba(0,0,0,0.1)';
+}
+
+/* 动画标注 */
+.header::after {
+    content: '动画: fadeInDown 0.8s';
+    position: absolute;
+    top: 10px;
+    right: 10px;
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+}
+
+/* 响应式标注 */
+.preview-video::after {
+    content: '响应式: max-width: 1080px';
+    position: absolute;
+    bottom: -25px;
+    left: 50%;
+    transform: translateX(-50%);
+    background: rgba(0, 0, 0, 0.7);
+    color: white;
+    padding: 4px 8px;
+    border-radius: 4px;
+    font-size: 12px;
+} 

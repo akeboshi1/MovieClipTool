@@ -1,0 +1,484 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>UI元素转PNG - 九宫格优化版</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        :root {
+            --primary-color: #1a237e;
+            --primary-hover: #283593;
+            --primary-light: #3949ab;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background-color: #f5f5f5;
+            padding: 20px;
+        }
+        .container {
+            width: 1080px;
+            background-color: transparent;
+            position: relative;
+            overflow: hidden;
+            margin-bottom: 20px;
+        }
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+            padding-top: 40px;
+        }
+        .header h1 {
+            color: #333;
+            font-size: 2.5em;
+            margin-bottom: 20px;
+        }
+        .start-btn {
+            display: block;
+            width: 320px;
+            margin: 0 auto;
+            padding: 22px 44px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 50px;
+            font-size: 1.5em;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+        .progress-bar {
+            width: 100%;
+            height: 44px;
+            background: linear-gradient(145deg, #f0f0f0, #e6e6e6);
+            border-radius: 22px;
+            margin: 30px 0;
+            position: relative;
+            overflow: hidden;
+        }
+        .progress-fill {
+            position: absolute;
+            left: 0;
+            top: 0;
+            height: 100%;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            width: 50%;
+        }
+        .progress-text {
+            position: absolute;
+            width: 100%;
+            text-align: center;
+            color: white;
+            line-height: 44px;
+            font-size: 1.2em;
+            font-weight: 600;
+            z-index: 1;
+        }
+        .nav-btn {
+            padding: 16px 32px;
+            background: linear-gradient(145deg, var(--primary-color), var(--primary-light));
+            color: white;
+            border: none;
+            border-radius: 12px;
+            cursor: pointer;
+            font-size: 1.2em;
+            min-width: 160px;
+            margin: 10px;
+        }
+        .nav-btn:disabled {
+            background: linear-gradient(145deg, #cccccc, #bbbbbb);
+            cursor: not-allowed;
+        }
+        .countdown {
+            font-size: 8em;
+            color: var(--primary-color);
+            text-shadow: 0 0 20px rgba(26, 35, 126, 0.3);
+            text-align: center;
+            padding: 40px;
+        }
+        .summary-container {
+            text-align: center;
+            padding: 100px 40px;
+        }
+        .summary-container h2 {
+            color: var(--primary-color);
+            margin-bottom: 40px;
+            font-size: 3em;
+        }
+        .celebration {
+            font-size: 2em;
+            color: #ff6b6b;
+            margin-top: 40px;
+        }
+        .control-panel {
+            position: fixed;
+            top: 20px;
+            right: 20px;
+            background: white;
+            padding: 20px;
+            border-radius: 10px;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+        }
+        .ui-preview {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 20px;
+            margin-top: 20px;
+        }
+        .ui-item {
+            border: 1px solid #ccc;
+            padding: 10px;
+            border-radius: 5px;
+        }
+        .ui-item h3 {
+            margin-bottom: 10px;
+            color: #333;
+        }
+        /* 纯色按钮 - 2x2像素 */
+        .btn-bg-simple {
+            width: 100px;
+            height: 50px;
+            background: var(--primary-color);
+            margin: 0 auto;
+        }
+        /* 圆角按钮 - 九宫格 */
+        .btn-bg-rounded {
+            width: 100px;
+            height: 50px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 7px;
+            margin: 0 auto;
+        }
+        .btn-bg-rounded::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 7px;
+        }
+        /* 进度条背景 - 九宫格 */
+        .progress-bar-bg {
+            width: 100px;
+            height: 20px;
+            background: linear-gradient(145deg, #f0f0f0, #e6e6e6);
+            border-radius: 10px;
+            margin: 0 auto;
+        }
+        .progress-bar-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(145deg, #f0f0f0, #e6e6e6);
+            border-radius: 10px;
+        }
+        /* 进度条填充 - 九宫格 */
+        .progress-bar-fill {
+            width: 50px;
+            height: 20px;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 10px;
+            margin: 0 auto;
+        }
+        .progress-bar-fill::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(135deg, var(--primary-color), var(--primary-light));
+            border-radius: 10px;
+        }
+        /* 导航按钮 - 九宫格 */
+        .nav-btn-bg {
+            width: 100px;
+            height: 40px;
+            background: linear-gradient(145deg, var(--primary-color), var(--primary-light));
+            border-radius: 7px;
+            margin: 10px auto;
+        }
+        .nav-btn-bg::before {
+            content: '';
+            position: absolute;
+            top: 0;
+            left: 0;
+            right: 0;
+            bottom: 0;
+            background: linear-gradient(145deg, var(--primary-color), var(--primary-light));
+            border-radius: 7px;
+        }
+        /* 介绍文本背景 */
+        .intro-text {
+            background: linear-gradient(145deg, #ffffff, #f8f8f8);
+            padding: 40px;
+            margin: 0 40px 40px;
+            border-radius: 12px;
+            line-height: 1.8;
+            font-size: 1.2em;
+            color: #666;
+            box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+            border: 1px solid rgba(0, 0, 0, 0.05);
+        }
+    </style>
+</head>
+<body>
+    <div class="control-panel">
+        <button onclick="captureAll()" style="padding: 10px 20px; background: #4CAF50; color: white; border: none; border-radius: 5px; cursor: pointer;">
+            生成九宫格UI素材
+        </button>
+    </div>
+
+    <!-- UI元素容器 -->
+    <div id="ui-elements">
+        <!-- 标题 -->
+        <div class="container">
+            <div class="header">
+                <h1>手指操练习</h1>
+            </div>
+        </div>
+
+        <!-- 介绍文本 -->
+        <div class="container">
+            <div class="intro-text">
+                <p>手指操是一种简单有效的锻炼方式，通过活动手指关节，可以促进血液循环，预防关节疾病。本套手指操共包含8节动作，每节动作需要重复16次。请跟随视频节奏，保持呼吸均匀，动作要轻柔缓慢。</p>
+            </div>
+        </div>
+
+        <!-- 开始按钮 -->
+        <div class="container">
+            <button class="start-btn">开始练习</button>
+        </div>
+
+        <!-- 进度条 -->
+        <div class="container">
+            <div class="progress-bar">
+                <div class="progress-fill"></div>
+                <div class="progress-text">8/16</div>
+            </div>
+        </div>
+
+        <!-- 导航按钮 -->
+        <div class="container">
+            <div style="display: flex; justify-content: center; padding: 20px;">
+                <button class="nav-btn">上一节</button>
+                <button class="nav-btn">暂停</button>
+                <button class="nav-btn">下一节</button>
+            </div>
+        </div>
+
+        <!-- 倒计时 -->
+        <div class="container">
+            <div class="countdown">3</div>
+        </div>
+
+        <!-- 完成页面 -->
+        <div class="container">
+            <div class="summary-container">
+                <h2>练习完成！</h2>
+                <p style="font-size: 1.8em; margin-bottom: 20px;">总用时：15 分钟</p>
+                <p class="celebration">恭喜你完成了所有手指操练习！</p>
+            </div>
+        </div>
+
+        <!-- 纯色按钮 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>纯色按钮 (2x2)</h3>
+                    <div class="btn-bg-simple"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 圆角按钮 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>圆角按钮 (九宫格)</h3>
+                    <div class="btn-bg-rounded"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进度条背景 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>进度条背景 (九宫格)</h3>
+                    <div class="progress-bar-bg"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 进度条填充 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>进度条填充 (九宫格)</h3>
+                    <div class="progress-bar-fill"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 导航按钮 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>导航按钮 (九宫格)</h3>
+                    <div class="nav-btn-bg"></div>
+                </div>
+            </div>
+        </div>
+
+        <!-- 介绍文本背景 -->
+        <div class="container">
+            <div class="ui-preview">
+                <div class="ui-item">
+                    <h3>介绍文本背景 (完整)</h3>
+                    <div style="width: 400px; height: 200px; background: #ffffff; border-radius: 12px; box-shadow: 0 4px 12px rgba(0, 0, 0, 0.08); position: relative; overflow: hidden;">
+                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(145deg, #ffffff, #f8f8f8);"></div>
+                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; background: linear-gradient(145deg, rgba(255,255,255,0.8), rgba(248,248,248,0.8));"></div>
+                        <div style="position: absolute; top: 0; left: 0; right: 0; bottom: 0; border: 1px solid rgba(0, 0, 0, 0.05); border-radius: 12px;"></div>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        async function captureAll() {
+            const elements = document.querySelectorAll('.ui-item > div:last-child');
+            
+            for (let i = 0; i < elements.length; i++) {
+                const element = elements[i];
+                try {
+                    const elementName = element.parentElement.querySelector('h3').textContent;
+                    const style = getComputedStyle(element);
+                    const hasGradient = style.background.includes('gradient');
+                    const rect = element.getBoundingClientRect();
+                    
+                    // 创建临时容器
+                    const tempContainer = document.createElement('div');
+                    tempContainer.style.position = 'absolute';
+                    tempContainer.style.left = '-9999px';
+                    tempContainer.style.top = '-9999px';
+                    tempContainer.style.width = `${rect.width}px`;
+                    tempContainer.style.height = `${rect.height}px`;
+                    document.body.appendChild(tempContainer);
+                    
+                    // 克隆元素
+                    const clone = element.cloneNode(true);
+                    tempContainer.appendChild(clone);
+                    
+                    // 创建canvas
+                    const canvas = await html2canvas(tempContainer, {
+                        scale: 1,
+                        backgroundColor: null,
+                        logging: false,
+                        width: rect.width,
+                        height: rect.height
+                    });
+
+                    let finalCanvas;
+                    if (hasGradient) {
+                        // 如果是渐变色，直接使用完整的canvas
+                        finalCanvas = canvas;
+                    } else {
+                        // 如果是纯色，使用九宫格切图
+                        const borderRadius = parseInt(style.borderRadius);
+                        
+                        // 创建新的canvas用于九宫格
+                        const nineGridCanvas = document.createElement('canvas');
+                        const ctx = nineGridCanvas.getContext('2d');
+                        
+                        // 计算九宫格尺寸
+                        const cornerWidth = borderRadius;  // 区域1的宽度
+                        const cornerHeight = borderRadius; // 区域1的高度
+                        
+                        // 设置九宫格canvas的尺寸
+                        nineGridCanvas.width = cornerWidth * 2 + 2;  // 两个角 + 中间2像素
+                        nineGridCanvas.height = cornerHeight * 2 + 2; // 两个角 + 中间2像素
+                        
+                        // 绘制四个角
+                        // 左上角 (区域1)
+                        ctx.drawImage(canvas, 
+                            0, 0, cornerWidth, cornerHeight,
+                            0, 0, cornerWidth, cornerHeight
+                        );
+                        // 右上角 (区域3)
+                        ctx.drawImage(canvas, 
+                            rect.width - cornerWidth, 0, cornerWidth, cornerHeight,
+                            cornerWidth + 2, 0, cornerWidth, cornerHeight
+                        );
+                        // 左下角 (区域7)
+                        ctx.drawImage(canvas, 
+                            0, rect.height - cornerHeight, cornerWidth, cornerHeight,
+                            0, cornerHeight + 2, cornerWidth, cornerHeight
+                        );
+                        // 右下角 (区域9)
+                        ctx.drawImage(canvas, 
+                            rect.width - cornerWidth, rect.height - cornerHeight, cornerWidth, cornerHeight,
+                            cornerWidth + 2, cornerHeight + 2, cornerWidth, cornerHeight
+                        );
+                        
+                        // 绘制中间区域
+                        // 区域2 (顶部中间)
+                        ctx.drawImage(canvas,
+                            cornerWidth, 0, 2, cornerHeight,
+                            cornerWidth, 0, 2, cornerHeight
+                        );
+                        // 区域4 (左侧中间)
+                        ctx.drawImage(canvas,
+                            0, cornerHeight, cornerWidth, 2,
+                            0, cornerHeight, cornerWidth, 2
+                        );
+                        // 区域5 (中心)
+                        ctx.drawImage(canvas,
+                            rect.width/2 - 1, rect.height/2 - 1, 2, 2,
+                            cornerWidth, cornerHeight, 2, 2
+                        );
+                        // 区域6 (右侧中间)
+                        ctx.drawImage(canvas,
+                            rect.width - cornerWidth, cornerHeight, cornerWidth, 2,
+                            cornerWidth + 2, cornerHeight, cornerWidth, 2
+                        );
+                        // 区域8 (底部中间)
+                        ctx.drawImage(canvas,
+                            cornerWidth, rect.height - cornerHeight, 2, cornerHeight,
+                            cornerWidth, cornerHeight + 2, 2, cornerHeight
+                        );
+
+                        finalCanvas = nineGridCanvas;
+                    }
+                    
+                    // 清理临时元素
+                    document.body.removeChild(tempContainer);
+                    
+                    // 创建下载链接
+                    const link = document.createElement('a');
+                    const fileName = elementName.split(' ')[0];
+                    link.download = `${fileName}${hasGradient ? '_完整' : '_九宫格'}.png`;
+                    link.href = finalCanvas.toDataURL('image/png');
+                    link.click();
+                    
+                    // 等待一小段时间再下载下一个
+                    await new Promise(resolve => setTimeout(resolve, 500));
+                } catch (error) {
+                    console.error(`Error capturing element ${i + 1}:`, error);
+                }
+            }
+        }
+    </script>
+</body>
+</html> 

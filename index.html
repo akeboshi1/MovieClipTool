@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+    <title>手指操练习</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        :root {
+            --primary-color: #1a237e;
+            --primary-hover: #283593;
+            --primary-light: #3949ab;
+            --text-primary: #333;
+            --text-secondary: #666;
+            --bg-light: #f5f5f5;
+            --bg-white: #ffffff;
+            --shadow-sm: 0 2px 4px rgba(0, 0, 0, 0.1);
+            --shadow-md: 0 4px 6px rgba(0, 0, 0, 0.1);
+            --shadow-lg: 0 8px 16px rgba(0, 0, 0, 0.1);
+            --radius-sm: 8px;
+            --radius-md: 12px;
+            --radius-lg: 24px;
+            --spacing-sm: 10px;
+            --spacing-md: 20px;
+            --spacing-lg: 40px;
+        }
+
+        html, body {
+            width: 100%;
+            height: 100%;
+            overflow: hidden;
+            background: var(--bg-light);
+            position: fixed;
+            margin: 0;
+            padding: 0;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            color: var(--text-primary);
+            line-height: 1.6;
+            min-height: 100vh;
+            min-width: 100vw;
+        }
+
+        .container {
+            width: 1080px;
+            height: 1920px;
+            background: var(--bg-white);
+            position: relative;
+            overflow: hidden;
+            box-shadow: var(--shadow-lg);
+            border-radius: var(--radius-lg);
+            transform-origin: center center;
+            margin: auto;
+        }
+
+        .version {
+            position: absolute;
+            top: var(--spacing-md);
+            right: var(--spacing-md);
+            color: var(--text-secondary);
+            font-size: 0.9em;
+            z-index: 100;
+        }
+
+        /* 手指操列表页面样式 */
+        .exercise-list {
+            padding: var(--spacing-lg);
+            display: flex;
+            flex-direction: column;
+            height: 100%;
+        }
+
+        .list-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: var(--spacing-lg);
+            position: relative;
+        }
+
+        .list-title {
+            flex: 1;
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .list-back-btn {
+            position: absolute;
+            left: 0;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            font-size: 1.1em;
+            transition: all 0.3s ease;
+        }
+
+        .list-back-btn:hover {
+            background: var(--primary-hover);
+            transform: translateX(-2px);
+        }
+
+        .exercise-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-lg);
+            flex: 1;
+        }
+
+        .exercise-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            box-shadow: var(--shadow-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            text-align: center;
+        }
+
+        .exercise-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .exercise-card img {
+            width: 100%;
+            height: 300px;
+            object-fit: cover;
+            border-radius: var(--radius-sm);
+            margin-bottom: var(--spacing-md);
+        }
+
+        .exercise-card h3 {
+            font-size: 1.8em;
+            margin-bottom: var(--spacing-sm);
+            color: var(--text-primary);
+        }
+
+        .exercise-card p {
+            color: var(--text-secondary);
+            font-size: 1.1em;
+        }
+
+        /* 选集页面样式 */
+        .episode-selection {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+            padding: var(--spacing-lg);
+        }
+
+        .episode-header {
+            display: flex;
+            align-items: center;
+            margin-bottom: var(--spacing-lg);
+            position: relative;
+        }
+
+        .episode-title {
+            flex: 1;
+            text-align: center;
+            font-size: 2.5em;
+            font-weight: 600;
+            color: var(--text-primary);
+        }
+
+        .episode-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: var(--spacing-lg);
+            flex: 1;
+            overflow-y: auto;
+            padding: var(--spacing-sm);
+        }
+
+        .episode-card {
+            background: var(--bg-white);
+            border-radius: var(--radius-md);
+            padding: var(--spacing-md);
+            box-shadow: var(--shadow-md);
+            cursor: pointer;
+            transition: all 0.3s ease;
+            text-align: center;
+        }
+
+        .episode-card:hover {
+            transform: translateY(-5px);
+            box-shadow: var(--shadow-lg);
+        }
+
+        .episode-card h3 {
+            font-size: 1.8em;
+            margin-bottom: var(--spacing-sm);
+            color: var(--text-primary);
+        }
+
+        /* 练习页面样式 */
+        .exercise-practice {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        .countdown-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.7);
+            display: none;
+            justify-content: center;
+            align-items: center;
+            z-index: 100;
+        }
+
+        .countdown-number {
+            font-size: 15em;
+            color: white;
+            font-weight: bold;
+        }
+
+        .start-btn {
+            position: absolute;
+            top: 50%;
+            left: 50%;
+            transform: translate(-50%, -50%);
+            padding: 20px 40px;
+            font-size: 2em;
+            background: var(--primary-color);
+            color: white;
+            border: none;
+            border-radius: var(--radius-md);
+            cursor: pointer;
+            z-index: 20;
+            display: none;
+        }
+
+        .start-btn:hover {
+            background: var(--primary-hover);
+        }
+
+        .start-btn:disabled {
+            background: var(--primary-light);
+            cursor: not-allowed;
+        }
+
+        /* 手指操详情页面样式 */
+        .exercise-detail {
+            display: none;
+            height: 100%;
+            flex-direction: column;
+        }
+
+        .video-section {
+            height: 40%;
+            position: relative;
+            background: #000;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            margin-top: 80px; /* 向下移动 */
+        }
+
+        .video-section video {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #000;
+        }
+
+        .camera-section {
+            height: 40%;
+            position: relative;
+            background: #000;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            margin-top: 20px; /* 添加间距 */
+        }
+
+        .camera-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+        }
+
+        #cameraElement {
+            width: 100%;
+            height: 100%;
+            object-fit: contain;
+            background-color: #000;
+            transform: scaleX(-1);
+        }
+
+        /* 手型提示遮罩 */
+        .hand-guide-overlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.3);
+            display: none;
+            z-index: 15;
+        }
+
+        .hand-guide-container {
+            width: 100%;
+            height: 100%;
+            position: relative;
+            display: flex;
+            align-items: center;
+            justify-content: space-around;
+            padding: 0 10%;
+        }
+
+        .hand-guide {
+            width: 150px;
+            height: 200px;
+            border: 3px dashed #fff;
+            border-radius: 80px 80px 40px 40px;
+            position: relative;
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .hand-guide::before {
+            content: '';
+            position: absolute;
+            top: 60%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 60px;
+            border: 2px dashed #fff;
+            border-radius: 40px;
+        }
+
+        .hand-guide.left-hand::after {
+            content: '左手';
+            position: absolute;
+            bottom: -40px;
+            color: #fff;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        .hand-guide.right-hand::after {
+            content: '右手';
+            position: absolute;
+            bottom: -40px;
+            color: #fff;
+            font-size: 1.2em;
+            font-weight: bold;
+        }
+
+        /* 手指线条 */
+        .finger-lines {
+            position: absolute;
+            top: 20%;
+            left: 50%;
+            transform: translateX(-50%);
+            width: 80%;
+            height: 40%;
+        }
+
+        .finger-line {
+            position: absolute;
+            width: 2px;
+            height: 30px;
+            background: dashed;
+            border: 1px dashed #fff;
+            border-radius: 2px;
+        }
+
+        .finger-line:nth-child(1) { left: 10%; }
+        .finger-line:nth-child(2) { left: 30%; }
+        .finger-line:nth-child(3) { left: 50%; }
+        .finger-line:nth-child(4) { left: 70%; }
+        .finger-line:nth-child(5) { left: 90%; }
+
+        .camera-controls {
+            position: absolute;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 10;
+            display: flex;
+            gap: 10px;
+        }
+
+        .camera-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: var(--radius-sm);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .camera-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        .camera-btn:disabled {
+            background: rgba(0, 0, 0, 0.3);
+            cursor: not-allowed;
+        }
+
+        .camera-btn.recording {
+            background: rgba(255, 0, 0, 0.7);
+            animation: pulse 1.5s infinite;
+        }
+
+        @keyframes pulse {
+            0% { opacity: 1; }
+            50% { opacity: 0.5; }
+            100% { opacity: 1; }
+        }
+
+        .recording-time {
+            position: absolute;
+            top: 20px;
+            right: 20px;
+            color: white;
+            font-size: 1.2em;
+            background: rgba(0, 0, 0, 0.5);
+            padding: 5px 10px;
+            border-radius: var(--radius-sm);
+            display: none;
+        }
+
+        .episode-panel {
+            height: 20%;
+            background: var(--bg-white);
+            padding: var(--spacing-md);
+            display: flex;
+            flex-direction: column;
+        }
+
+        .episode-list {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: var(--spacing-sm);
+            overflow-y: auto;
+            padding: var(--spacing-sm);
+        }
+
+        .episode-item {
+            background: var(--bg-light);
+            padding: var(--spacing-sm);
+            border-radius: var(--radius-sm);
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s ease;
+        }
+
+        .episode-item:hover {
+            background: var(--primary-light);
+            color: white;
+        }
+
+        .episode-item.active {
+            background: var(--primary-color);
+            color: white;
+        }
+
+        .back-btn {
+            position: absolute;
+            top: var(--spacing-md);
+            left: var(--spacing-md);
+            background: rgba(0, 0, 0, 0.5);
+            color: white;
+            border: none;
+            padding: var(--spacing-sm) var(--spacing-md);
+            border-radius: var(--radius-sm);
+            cursor: pointer;
+            z-index: 10;
+        }
+
+        .back-btn:hover {
+            background: rgba(0, 0, 0, 0.7);
+        }
+
+        /* 练习准备状态提示 */
+        .practice-status {
+            position: absolute;
+            top: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: rgba(0, 0, 0, 0.7);
+            color: white;
+            padding: 10px 20px;
+            border-radius: var(--radius-sm);
+            font-size: 1.1em;
+            z-index: 20;
+            display: none;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="version">v1.0.0</div>
+        <!-- 手指操列表页面 -->
+        <div class="exercise-list">
+            <div class="list-header">
+                <button class="list-back-btn">返回</button>
+                <h1 class="list-title">手指操练习</h1>
+            </div>
+            <div class="exercise-grid">
+                <div class="exercise-card" data-exercise="1">
+                    <img src="https://placehold.co/400x300/1a237e/ffffff?text=手指操第一套" alt="手指操第一套">
+                    <h3>手指操第一套</h3>
+                    <p>基础手指灵活性训练</p>
+                </div>
+                <div class="exercise-card" data-exercise="2">
+                    <img src="https://placehold.co/400x300/1a237e/ffffff?text=手指操第二套" alt="手指操第二套">
+                    <h3>手指操第二套</h3>
+                    <p>进阶手指协调性训练</p>
+                </div>
+                <div class="exercise-card" data-exercise="3">
+                    <img src="https://placehold.co/400x300/1a237e/ffffff?text=手指操第三套" alt="手指操第三套">
+                    <h3>手指操第三套</h3>
+                    <p>高级手指力量训练</p>
+                </div>
+            </div>
+        </div>
+
+        <!-- 选集页面 -->
+        <div class="episode-selection">
+            <div class="episode-header">
+                <button class="list-back-btn">返回</button>
+                <h1 class="episode-title">选择练习节数</h1>
+            </div>
+            <div class="episode-grid">
+                <!-- 动态生成选集卡片 -->
+            </div>
+        </div>
+
+        <!-- 练习页面 -->
+        <div class="exercise-practice">
+            <button class="back-btn">返回</button>
+            <div class="practice-status">准备中...</div>
+            <div class="video-section">
+                <video id="exercise-video" controls>
+                    <source src="" type="video/mp4">
+                </video>
+                <div class="countdown-overlay">
+                    <div class="countdown-number">3</div>
+                </div>
+                <button id="startPracticeBtn" class="start-btn">开始练习</button>
+            </div>
+            <div class="camera-section">
+                <div class="camera-container">
+                    <video id="cameraElement" autoplay playsinline></video>
+                    <div class="hand-guide-overlay">
+                        <div class="hand-guide-container">
+                            <div class="hand-guide left-hand">
+                                <div class="finger-lines">
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                </div>
+                            </div>
+                            <div class="hand-guide right-hand">
+                                <div class="finger-lines">
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                    <div class="finger-line"></div>
+                                </div>
+                            </div>
+                        </div>
+                    </div>
+                    <div class="recording-time">00:00</div>
+                    <div class="camera-controls">
+                        <button id="startCameraBtn" class="camera-btn">开启摄像头</button>
+                        <button id="stopCameraBtn" class="camera-btn" disabled>关闭摄像头</button>
+                        <button id="startRecordBtn" class="camera-btn" disabled>开始录制</button>
+                        <button id="stopRecordBtn" class="camera-btn" disabled>停止录制</button>
+                        <button id="startStreamBtn" class="camera-btn" disabled>开始传输</button>
+                        <button id="stopStreamBtn" class="camera-btn" disabled>停止传输</button>
+                        <button id="uploadBtn" class="camera-btn" disabled>上传视频</button>
+                    </div>
+                </div>
+            </div>
+            <div class="episode-panel">
+                <div class="episode-list">
+                    <!-- 动态生成选集列表 -->
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script type="module">
+        import CameraManager from './camera-manager.js';
+        import { initDB, saveRecording, getRecording, getAllRecordings, deleteRecording } from './index.js';
+    </script>
+</body>
+</html> 

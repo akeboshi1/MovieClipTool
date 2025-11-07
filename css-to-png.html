@@ -1,0 +1,73 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>CSS转PNG示例</title>
+    <script src="https://html2canvas.hertzen.com/dist/html2canvas.min.js"></script>
+    <style>
+        .button {
+            padding: 15px 30px;
+            background: linear-gradient(45deg, #ff6b6b, #ff8e8e);
+            border: none;
+            border-radius: 8px;
+            color: white;
+            font-size: 18px;
+            cursor: pointer;
+            box-shadow: 0 4px 15px rgba(255, 107, 107, 0.3);
+            transition: all 0.3s ease;
+        }
+
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 6px 20px rgba(255, 107, 107, 0.4);
+        }
+
+        .card {
+            width: 300px;
+            padding: 20px;
+            background: white;
+            border-radius: 12px;
+            box-shadow: 0 8px 30px rgba(0, 0, 0, 0.1);
+            margin: 20px;
+        }
+
+        .card-title {
+            font-size: 24px;
+            color: #333;
+            margin-bottom: 15px;
+        }
+
+        .card-content {
+            color: #666;
+            line-height: 1.6;
+        }
+    </style>
+</head>
+<body>
+    <div id="elements-to-capture">
+        <button class="button">点击我</button>
+        <div class="card">
+            <h2 class="card-title">卡片标题</h2>
+            <p class="card-content">这是一个示例卡片，展示了一些CSS样式效果。</p>
+        </div>
+    </div>
+
+    <button onclick="captureElements()" style="margin: 20px;">生成PNG</button>
+
+    <script>
+        function captureElements() {
+            const elements = document.querySelectorAll('#elements-to-capture > *');
+            
+            elements.forEach((element, index) => {
+                html2canvas(element).then(canvas => {
+                    // 创建下载链接
+                    const link = document.createElement('a');
+                    link.download = `element-${index + 1}.png`;
+                    link.href = canvas.toDataURL('image/png');
+                    link.click();
+                });
+            });
+        }
+    </script>
+</body>
+</html> 

@@ -1,0 +1,383 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频时间轴裁剪工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .video-container {
+            position: relative;
+            margin: 20px 0;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .video-container video {
+            width: 100%;
+            display: block;
+        }
+
+        .timeline-container {
+            margin: 20px 0;
+            padding: 20px;
+            background: #f8f8f8;
+            border-radius: 8px;
+        }
+
+        .timeline {
+            position: relative;
+            height: 60px;
+            background: #ddd;
+            border-radius: 4px;
+            margin: 10px 0;
+            cursor: pointer;
+        }
+
+        .timeline-progress {
+            position: absolute;
+            height: 100%;
+            background: #4CAF50;
+            border-radius: 4px;
+            pointer-events: none;
+            z-index: 1;
+        }
+
+        .timeline-handle {
+            position: absolute;
+            width: 4px;
+            height: 100%;
+            background: #fff;
+            cursor: ew-resize;
+            box-shadow: 0 0 5px rgba(0,0,0,0.5);
+            z-index: 2;
+        }
+
+        .timeline-handle.start {
+            left: 0;
+        }
+
+        .timeline-handle.end {
+            right: 0;
+        }
+
+        .timeline-preview {
+            position: absolute;
+            top: -80px;
+            width: 120px;
+            height: 68px;
+            background: #000;
+            border: 2px solid #fff;
+            display: none;
+            pointer-events: none;
+        }
+
+        .timeline-preview video {
+            width: 100%;
+            height: 100%;
+            object-fit: cover;
+        }
+
+        .time-display {
+            display: flex;
+            justify-content: space-between;
+            margin-top: 10px;
+            font-size: 14px;
+            color: #666;
+        }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            background: #2196F3;
+            color: white;
+        }
+
+        .control-btn:hover {
+            background: #1976D2;
+        }
+
+        .control-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        #progress {
+            display: none;
+            margin: 20px 0;
+        }
+
+        .progress-text {
+            text-align: center;
+            margin-bottom: 10px;
+        }
+
+        #output {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #output video {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>视频时间轴裁剪工具</h1>
+            <input type="file" id="videoInput" accept="video/*">
+        </div>
+        <div class="video-container">
+            <video id="video" controls></video>
+        </div>
+        <div class="timeline-container">
+            <div class="timeline">
+                <div class="timeline-progress"></div>
+                <div class="timeline-handle start"></div>
+                <div class="timeline-handle end"></div>
+                <div class="timeline-preview">
+                    <video></video>
+                </div>
+            </div>
+            <div class="time-display">
+                <span id="startTime">00:00:00</span>
+                <span id="endTime">00:00:00</span>
+                <span id="duration">总时长: 00:00:00</span>
+            </div>
+        </div>
+        <div class="controls">
+            <button id="trimBtn">裁剪视频</button>
+            <button id="downloadBtn" disabled>下载视频</button>
+        </div>
+        <div id="progress" style="display: none;">
+            <div class="progress-text">处理中... <span id="progressText">0%</span></div>
+            <progress id="progressBar" value="0" max="100"></progress>
+        </div>
+        <div id="output"></div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let videoInput = document.getElementById('videoInput');
+        let timeline = document.querySelector('.timeline');
+        let timelineProgress = document.querySelector('.timeline-progress');
+        let startHandle = document.querySelector('.timeline-handle.start');
+        let endHandle = document.querySelector('.timeline-handle.end');
+        let preview = document.querySelector('.timeline-preview');
+        let previewVideo = preview.querySelector('video');
+        let startTime = document.getElementById('startTime');
+        let endTime = document.getElementById('endTime');
+        let duration = document.getElementById('duration');
+        let trimBtn = document.getElementById('trimBtn');
+        let downloadBtn = document.getElementById('downloadBtn');
+        let progress = document.getElementById('progress');
+        let progressText = document.getElementById('progressText');
+        let progressBar = document.getElementById('progressBar');
+        let output = document.getElementById('output');
+
+        let isDragging = false;
+        let currentHandle = null;
+        let startPosition = 0;
+        let videoDuration = 0;
+
+        // 格式化时间
+        function formatTime(seconds) {
+            const h = Math.floor(seconds / 3600);
+            const m = Math.floor((seconds % 3600) / 60);
+            const s = Math.floor(seconds % 60);
+            return `${h.toString().padStart(2, '0')}:${m.toString().padStart(2, '0')}:${s.toString().padStart(2, '0')}`;
+        }
+
+        // 更新预览
+        function updatePreview(time) {
+            previewVideo.currentTime = time;
+        }
+
+        // 更新时间显示
+        function updateTimeDisplay() {
+            const startPercent = parseFloat(startHandle.style.left) / 100;
+            const endPercent = parseFloat(endHandle.style.right) / 100;
+            const startSeconds = startPercent * videoDuration;
+            const endSeconds = videoDuration - (endPercent * videoDuration);
+            
+            startTime.textContent = formatTime(startSeconds);
+            endTime.textContent = formatTime(endSeconds);
+            duration.textContent = `总时长: ${formatTime(videoDuration)}`;
+        }
+
+        // 处理视频上传
+        videoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                video.src = url;
+                previewVideo.src = url;
+                
+                video.onloadedmetadata = function() {
+                    videoDuration = video.duration;
+                    // 初始化时间轴手柄位置
+                    startHandle.style.left = '0%';
+                    endHandle.style.right = '0%';
+                    timelineProgress.style.left = '0%';
+                    timelineProgress.style.right = '0%';
+                    updateTimeDisplay();
+                };
+            }
+        });
+
+        // 处理时间轴拖动
+        startHandle.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            currentHandle = startHandle;
+            startPosition = e.clientX;
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        endHandle.addEventListener('mousedown', function(e) {
+            isDragging = true;
+            currentHandle = endHandle;
+            startPosition = e.clientX;
+            e.preventDefault();
+            e.stopPropagation();
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (!isDragging) return;
+
+            const timelineRect = timeline.getBoundingClientRect();
+            const deltaX = e.clientX - startPosition;
+            const deltaPercent = (deltaX / timelineRect.width) * 100;
+
+            if (currentHandle === startHandle) {
+                const newLeft = Math.max(0, Math.min(100 - parseFloat(endHandle.style.right || 0), 
+                    parseFloat(startHandle.style.left || 0) + deltaPercent));
+                startHandle.style.left = `${newLeft}%`;
+                timelineProgress.style.left = `${newLeft}%`;
+            } else {
+                const newRight = Math.max(0, Math.min(100 - parseFloat(startHandle.style.left || 0), 
+                    parseFloat(endHandle.style.right || 0) - deltaPercent));
+                endHandle.style.right = `${newRight}%`;
+                timelineProgress.style.right = `${newRight}%`;
+            }
+
+            startPosition = e.clientX;
+            updateTimeDisplay();
+
+            // 更新预览
+            const previewTime = (e.clientX - timelineRect.left) / timelineRect.width * videoDuration;
+            preview.style.display = 'block';
+            preview.style.left = `${e.clientX - timelineRect.left - 60}px`;
+            updatePreview(previewTime);
+        });
+
+        document.addEventListener('mouseup', function() {
+            if (isDragging) {
+                isDragging = false;
+                currentHandle = null;
+                preview.style.display = 'none';
+            }
+        });
+
+        // 处理视频裁剪
+        trimBtn.addEventListener('click', async function() {
+            try {
+                progress.style.display = 'block';
+                progressBar.value = 0;
+                progressText.textContent = '0%';
+
+                const formData = new FormData();
+                formData.append('video', videoInput.files[0]);
+                
+                const startPercent = parseFloat(startHandle.style.left) / 100;
+                const endPercent = parseFloat(endHandle.style.right) / 100;
+                const startSeconds = startPercent * videoDuration;
+                const endSeconds = videoDuration - (endPercent * videoDuration);
+                
+                formData.append('start_time', startSeconds);
+                formData.append('end_time', endSeconds);
+
+                const response = await fetch('/trim-video', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '服务器处理失败');
+                }
+
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                const trimmedVideo = document.createElement('video');
+                trimmedVideo.controls = true;
+                trimmedVideo.src = url;
+                
+                output.innerHTML = '';
+                output.appendChild(trimmedVideo);
+                downloadBtn.disabled = false;
+
+                downloadBtn.onclick = () => {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'trimmed-video.mp4';
+                    link.click();
+                };
+
+                progressBar.value = 100;
+                progressText.textContent = '完成';
+
+            } catch (error) {
+                console.error('处理视频时出错:', error);
+                alert('处理视频时出错: ' + error.message);
+                progress.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html> 

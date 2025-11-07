@@ -1,0 +1,96 @@
+{
+  "proxy_settings": {
+    "listen_port": 8888,
+    "target_host": null,
+    "target_port": null,
+    "web_port": 8889
+  },
+  "network_conditions": {
+    "bandwidth_limit_kb": 1024,
+    "latency_ms": 0,
+    "jitter_ms": 0,
+    "packet_loss_percent": 0,
+    "connection_drop_percent": 0,
+    "drop_duration_seconds": 1.0
+  },
+  "presets": {
+    "excellent": {
+      "name": "优秀网络",
+      "bandwidth_limit_kb": 10000,
+      "latency_ms": 10,
+      "jitter_ms": 2,
+      "packet_loss_percent": 0,
+      "connection_drop_percent": 0
+    },
+    "good": {
+      "name": "良好网络",
+      "bandwidth_limit_kb": 5000,
+      "latency_ms": 50,
+      "jitter_ms": 10,
+      "packet_loss_percent": 0.1,
+      "connection_drop_percent": 0
+    },
+    "fair": {
+      "name": "一般网络",
+      "bandwidth_limit_kb": 2000,
+      "latency_ms": 100,
+      "jitter_ms": 20,
+      "packet_loss_percent": 0.5,
+      "connection_drop_percent": 0.1
+    },
+    "poor": {
+      "name": "较差网络",
+      "bandwidth_limit_kb": 500,
+      "latency_ms": 300,
+      "jitter_ms": 50,
+      "packet_loss_percent": 2,
+      "connection_drop_percent": 1
+    },
+    "very_poor": {
+      "name": "很差网络",
+      "bandwidth_limit_kb": 100,
+      "latency_ms": 1000,
+      "jitter_ms": 200,
+      "packet_loss_percent": 5,
+      "connection_drop_percent": 5
+    },
+    "2g": {
+      "name": "2G网络",
+      "bandwidth_limit_kb": 50,
+      "latency_ms": 2000,
+      "jitter_ms": 500,
+      "packet_loss_percent": 3,
+      "connection_drop_percent": 2
+    },
+    "3g": {
+      "name": "3G网络",
+      "bandwidth_limit_kb": 200,
+      "latency_ms": 500,
+      "jitter_ms": 100,
+      "packet_loss_percent": 1,
+      "connection_drop_percent": 0.5
+    },
+    "4g": {
+      "name": "4G网络",
+      "bandwidth_limit_kb": 2000,
+      "latency_ms": 100,
+      "jitter_ms": 20,
+      "packet_loss_percent": 0.2,
+      "connection_drop_percent": 0.1
+    },
+    "wifi": {
+      "name": "WiFi网络",
+      "bandwidth_limit_kb": 5000,
+      "latency_ms": 20,
+      "jitter_ms": 5,
+      "packet_loss_percent": 0.1,
+      "connection_drop_percent": 0
+    }
+  },
+  "usage_examples": {
+    "basic_usage": "python weak_network_proxy.py --port 8888",
+    "with_target": "python weak_network_proxy.py --port 8888 --target-host example.com --target-port 80",
+    "simulate_2g": "python weak_network_proxy.py --port 8888 --bandwidth 50 --latency 2000 --packet-loss 3",
+    "simulate_poor_wifi": "python weak_network_proxy.py --port 8888 --bandwidth 500 --latency 300 --packet-loss 2 --connection-drop 1"
+  }
+}

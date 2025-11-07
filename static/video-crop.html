@@ -1,0 +1,405 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>视频裁剪工具</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: 'Microsoft YaHei', sans-serif;
+            background: #f5f5f5;
+            padding: 20px;
+            min-height: 100vh;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+            background: white;
+            padding: 20px;
+            border-radius: 8px;
+            box-shadow: 0 2px 10px rgba(0,0,0,0.1);
+        }
+
+        .header {
+            text-align: center;
+            margin-bottom: 30px;
+        }
+
+        .header h1 {
+            color: #333;
+            margin-bottom: 10px;
+        }
+
+        .upload-section {
+            text-align: center;
+            margin-bottom: 30px;
+            padding: 20px;
+            border: 2px dashed #ccc;
+            border-radius: 8px;
+        }
+
+        .upload-btn {
+            background: #4CAF50;
+            color: white;
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            margin: 10px 0;
+        }
+
+        .upload-btn:hover {
+            background: #45a049;
+        }
+
+        .video-container {
+            position: relative;
+            margin: 20px 0;
+            background: #000;
+            border-radius: 8px;
+            overflow: hidden;
+        }
+
+        .video-container video {
+            width: 100%;
+            display: block;
+        }
+
+        .crop-overlay {
+            position: absolute;
+            border: 2px solid #fff;
+            background: rgba(0,0,0,0.3);
+            cursor: move;
+        }
+
+        .crop-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border: 1px solid #000;
+        }
+
+        .crop-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+        .crop-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+        .crop-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+        .crop-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+
+        .controls {
+            margin: 20px 0;
+            display: flex;
+            gap: 10px;
+            justify-content: center;
+        }
+
+        .control-btn {
+            padding: 10px 20px;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 16px;
+            background: #2196F3;
+            color: white;
+        }
+
+        .control-btn:hover {
+            background: #1976D2;
+        }
+
+        .control-btn:disabled {
+            background: #ccc;
+            cursor: not-allowed;
+        }
+
+        .dimensions {
+            text-align: center;
+            margin: 10px 0;
+            font-size: 14px;
+            color: #666;
+        }
+
+        #output {
+            margin-top: 20px;
+            text-align: center;
+        }
+
+        #output video {
+            max-width: 100%;
+            border-radius: 4px;
+        }
+
+        #loading {
+            display: none;
+        }
+
+        #cropOverlay {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background: rgba(0, 0, 0, 0.5);
+            display: none;
+        }
+
+        #cropArea {
+            position: absolute;
+            border: 2px solid #fff;
+            background: rgba(255, 255, 255, 0.1);
+            cursor: move;
+        }
+
+        .resize-handle {
+            position: absolute;
+            width: 10px;
+            height: 10px;
+            background: #fff;
+            border: 1px solid #000;
+        }
+
+        .resize-handle.nw { top: -5px; left: -5px; cursor: nw-resize; }
+        .resize-handle.ne { top: -5px; right: -5px; cursor: ne-resize; }
+        .resize-handle.sw { bottom: -5px; left: -5px; cursor: sw-resize; }
+        .resize-handle.se { bottom: -5px; right: -5px; cursor: se-resize; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>视频裁剪工具</h1>
+            <input type="file" id="videoInput" accept="video/*">
+        </div>
+        <div class="video-container">
+            <video id="video" controls></video>
+            <div id="cropOverlay">
+                <div id="cropArea">
+                    <div class="resize-handle nw"></div>
+                    <div class="resize-handle ne"></div>
+                    <div class="resize-handle sw"></div>
+                    <div class="resize-handle se"></div>
+                </div>
+            </div>
+        </div>
+        <div class="controls">
+            <div id="dimensions">裁剪区域: 0 x 0</div>
+            <button id="cropBtn">裁剪视频</button>
+            <button id="downloadBtn" disabled>下载视频</button>
+        </div>
+        <div id="progress" style="display: none;">
+            <div class="progress-text">处理中... <span id="progressText">0%</span></div>
+            <progress id="progressBar" value="0" max="100"></progress>
+        </div>
+        <div id="output"></div>
+    </div>
+
+    <script>
+        let video = document.getElementById('video');
+        let videoInput = document.getElementById('videoInput');
+        let cropOverlay = document.getElementById('cropOverlay');
+        let cropBtn = document.getElementById('cropBtn');
+        let downloadBtn = document.getElementById('downloadBtn');
+        let dimensions = document.getElementById('dimensions');
+        let output = document.getElementById('output');
+        let progress = document.getElementById('progress');
+        let progressText = document.getElementById('progressText');
+        let progressBar = document.getElementById('progressBar');
+
+        let cropX = 0;
+        let cropY = 0;
+        let cropWidth = 0;
+        let cropHeight = 0;
+        let isDragging = false;
+        let isResizing = false;
+        let startX, startY;
+        let originalX, originalY;
+        let originalWidth, originalHeight;
+        let resizeMode = '';
+
+        // 处理视频上传
+        videoInput.addEventListener('change', function(e) {
+            const file = e.target.files[0];
+            if (file) {
+                const url = URL.createObjectURL(file);
+                video.src = url;
+                video.onloadedmetadata = function() {
+                    // 初始化裁剪区域为视频中心
+                    cropWidth = video.videoWidth * 0.8;
+                    cropHeight = video.videoHeight * 0.8;
+                    cropX = (video.videoWidth - cropWidth) / 2;
+                    cropY = (video.videoHeight - cropHeight) / 2;
+                    updateCropArea();
+                    updateDimensions();
+                };
+            }
+        });
+
+        // 更新裁剪区域显示
+        function updateCropArea() {
+            const scaleX = video.offsetWidth / video.videoWidth;
+            const scaleY = video.offsetHeight / video.videoHeight;
+            
+            cropOverlay.style.display = 'block';
+            const cropArea = document.getElementById('cropArea');
+            cropArea.style.left = cropX * scaleX + 'px';
+            cropArea.style.top = cropY * scaleY + 'px';
+            cropArea.style.width = cropWidth * scaleX + 'px';
+            cropArea.style.height = cropHeight * scaleY + 'px';
+        }
+
+        // 更新尺寸显示
+        function updateDimensions() {
+            dimensions.textContent = `裁剪区域: ${Math.round(cropWidth)} x ${Math.round(cropHeight)}`;
+        }
+
+        // 处理裁剪区域拖动和调整大小
+        const cropArea = document.getElementById('cropArea');
+        const resizeHandles = document.querySelectorAll('.resize-handle');
+
+        cropArea.addEventListener('mousedown', function(e) {
+            if (e.target === cropArea) {
+                isDragging = true;
+                startX = e.clientX;
+                startY = e.clientY;
+                originalX = cropX;
+                originalY = cropY;
+            }
+            e.preventDefault();
+        });
+
+        resizeHandles.forEach(handle => {
+            handle.addEventListener('mousedown', function(e) {
+                isResizing = true;
+                resizeMode = this.className.split(' ')[1];
+                startX = e.clientX;
+                startY = e.clientY;
+                originalX = cropX;
+                originalY = cropY;
+                originalWidth = cropWidth;
+                originalHeight = cropHeight;
+                e.preventDefault();
+            });
+        });
+
+        document.addEventListener('mousemove', function(e) {
+            if (isDragging) {
+                const scaleX = video.videoWidth / video.offsetWidth;
+                const scaleY = video.videoHeight / video.offsetHeight;
+                
+                const deltaX = (e.clientX - startX) * scaleX;
+                const deltaY = (e.clientY - startY) * scaleY;
+                
+                cropX = Math.max(0, Math.min(video.videoWidth - cropWidth, originalX + deltaX));
+                cropY = Math.max(0, Math.min(video.videoHeight - cropHeight, originalY + deltaY));
+                
+                updateCropArea();
+                updateDimensions();
+            } else if (isResizing) {
+                const scaleX = video.videoWidth / video.offsetWidth;
+                const scaleY = video.videoHeight / video.offsetHeight;
+                
+                const deltaX = (e.clientX - startX) * scaleX;
+                const deltaY = (e.clientY - startY) * scaleY;
+                
+                switch(resizeMode) {
+                    case 'nw':
+                        cropWidth = Math.max(100, originalWidth - deltaX);
+                        cropHeight = Math.max(100, originalHeight - deltaY);
+                        cropX = originalX + (originalWidth - cropWidth);
+                        cropY = originalY + (originalHeight - cropHeight);
+                        break;
+                    case 'ne':
+                        cropWidth = Math.max(100, originalWidth + deltaX);
+                        cropHeight = Math.max(100, originalHeight - deltaY);
+                        cropY = originalY + (originalHeight - cropHeight);
+                        break;
+                    case 'sw':
+                        cropWidth = Math.max(100, originalWidth - deltaX);
+                        cropHeight = Math.max(100, originalHeight + deltaY);
+                        cropX = originalX + (originalWidth - cropWidth);
+                        break;
+                    case 'se':
+                        cropWidth = Math.max(100, originalWidth + deltaX);
+                        cropHeight = Math.max(100, originalHeight + deltaY);
+                        break;
+                }
+                
+                updateCropArea();
+                updateDimensions();
+            }
+        });
+
+        document.addEventListener('mouseup', function() {
+            isDragging = false;
+            isResizing = false;
+            resizeMode = '';
+        });
+
+        // 处理视频裁剪
+        cropBtn.addEventListener('click', async function() {
+            try {
+                // 显示进度条
+                progress.style.display = 'block';
+                progressBar.value = 0;
+                progressText.textContent = '0%';
+
+                // 创建FormData对象
+                const formData = new FormData();
+                formData.append('video', videoInput.files[0]);
+                formData.append('x', cropX);
+                formData.append('y', cropY);
+                formData.append('width', cropWidth);
+                formData.append('height', cropHeight);
+
+                // 发送到后端处理
+                const response = await fetch('/process-video', {
+                    method: 'POST',
+                    body: formData
+                });
+
+                if (!response.ok) {
+                    const errorData = await response.json();
+                    throw new Error(errorData.error || '服务器处理失败');
+                }
+
+                // 获取处理后的视频
+                const blob = await response.blob();
+                const url = URL.createObjectURL(blob);
+
+                // 显示结果
+                const croppedVideo = document.createElement('video');
+                croppedVideo.controls = true;
+                croppedVideo.src = url;
+                
+                output.innerHTML = '';
+                output.appendChild(croppedVideo);
+                downloadBtn.disabled = false;
+
+                // 设置下载按钮
+                downloadBtn.onclick = () => {
+                    const link = document.createElement('a');
+                    link.href = url;
+                    link.download = 'cropped-video.mp4';
+                    link.click();
+                };
+
+                // 更新进度
+                progressBar.value = 100;
+                progressText.textContent = '完成';
+
+            } catch (error) {
+                console.error('处理视频时出错:', error);
+                alert('处理视频时出错: ' + error.message);
+                progress.style.display = 'none';
+            }
+        });
+    </script>
+</body>
+</html> 
